@@ -19,9 +19,9 @@ USE `LittleLemonDB` ;
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`Staff` (
   `StaffID` INT NOT NULL AUTO_INCREMENT,
-  `StaffName` VARCHAR(100) NULL DEFAULT NULL,
-  `Role` VARCHAR(100) NULL DEFAULT NULL,
-  `Annual_Salary` VARCHAR(100) NULL DEFAULT NULL,
+  `StaffName` VARCHAR(100) NOT NULL,
+  `Role` VARCHAR(100) NOT NULL,
+  `Annual_Salary` VARCHAR(100) NOT NULL,
   PRIMARY KEY (`StaffID`))
 ENGINE = InnoDB
 AUTO_INCREMENT = 7
@@ -34,9 +34,8 @@ COLLATE = utf8mb4_0900_ai_ci;
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`Customers` (
   `CustomerID` INT NOT NULL AUTO_INCREMENT,
-  `CustomerName` VARCHAR(100) NOT NULL,
-  `Address` VARCHAR(255) NOT NULL,
-  `Contact_Number` INT NOT NULL,
+  `FullName` VARCHAR(100) NOT NULL,
+  `ContactNumber` VARCHAR(20) NOT NULL,
   `Email` VARCHAR(255) NOT NULL,
   PRIMARY KEY (`CustomerID`))
 ENGINE = InnoDB
@@ -52,8 +51,8 @@ CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`Bookings` (
   `BookingID` INT NOT NULL AUTO_INCREMENT,
   `TableNo` INT NOT NULL,
   `CustomerID` INT NOT NULL,
-  `BookingSlot` TIME NOT NULL,
-  `StaffID` INT NULL DEFAULT NULL,
+  `BookingDate` DATE NOT NULL,
+  `StaffID` INT NOT NULL,
   PRIMARY KEY (`BookingID`),
   INDEX `fk_Staff_ID_idx` (`StaffID` ASC) VISIBLE,
   INDEX `fk_CustomerID_idx` (`CustomerID` ASC) VISIBLE,
@@ -62,7 +61,7 @@ CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`Bookings` (
     REFERENCES `LittleLemonDB`.`Staff` (`StaffID`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION,
-  CONSTRAINT `fk_CustomerID`
+  CONSTRAINT `fk_BookingCustomerID`
     FOREIGN KEY (`CustomerID`)
     REFERENCES `LittleLemonDB`.`Customers` (`CustomerID`)
     ON DELETE NO ACTION
@@ -74,15 +73,33 @@ COLLATE = utf8mb4_0900_ai_ci;
 
 
 -- -----------------------------------------------------
+-- Table `LittleLemonDB`.`MenuItems`
+-- -----------------------------------------------------
+CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`MenuItems` (
+  `MenuItemsID` INT NOT NULL,
+  `CourseName` VARCHAR(255) NOT NULL,
+  `StarterName` VARCHAR(255) NOT NULL,
+  `DessertName` VARCHAR(255) NOT NULL,
+  PRIMARY KEY (`MenuItemsID`))
+ENGINE = InnoDB;
+
+
+-- -----------------------------------------------------
 -- Table `LittleLemonDB`.`Menus`
 -- -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`Menus` (
-  `MenuItemID` INT NOT NULL AUTO_INCREMENT,
+  `MenuID` INT NOT NULL AUTO_INCREMENT,
+  `MenuItemID` INT NOT NULL,
   `ItemName` VARCHAR(100) NOT NULL,
   `Cuisine` VARCHAR(100) NOT NULL,
-  `Category` ENUM('Starter', 'Course', 'Drink', 'Dessert') NOT NULL,
   `Price` DECIMAL(8,2) NOT NULL,
-  PRIMARY KEY (`MenuItemID`))
+  PRIMARY KEY (`MenuID`),
+  INDEX `MenuItemID_idx` (`MenuItemID` ASC) VISIBLE,
+  CONSTRAINT `MenuItemID`
+    FOREIGN KEY (`MenuItemID`)
+    REFERENCES `LittleLemonDB`.`MenuItems` (`MenuItemsID`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION)
 ENGINE = InnoDB
 DEFAULT CHARACTER SET = utf8mb4
 COLLATE = utf8mb4_0900_ai_ci;
@@ -94,20 +111,27 @@ COLLATE = utf8mb4_0900_ai_ci;
 CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`Orders` (
   `OrderID` INT NOT NULL AUTO_INCREMENT,
   `BookingID` INT NOT NULL,
-  `MenuItemID` INT NULL,
+  `CustomerID` INT NOT NULL,
+  `MenuID` INT NOT NULL,
   `Quantity` INT NOT NULL,
   `TotalCost` DECIMAL(10,2) NOT NULL,
-  INDEX `fk_MenuID_idx` (`MenuItemID` ASC) VISIBLE,
+  INDEX `fk_MenuID_idx` (`MenuID` ASC) VISIBLE,
   PRIMARY KEY (`OrderID`),
   INDEX `fk_BookingID_idx` (`BookingID` ASC) VISIBLE,
+  INDEX `fk_CustomerID_idx` (`CustomerID` ASC) VISIBLE,
   CONSTRAINT `fk_MenuItemID`
-    FOREIGN KEY (`MenuItemID`)
-    REFERENCES `LittleLemonDB`.`Menus` (`MenuItemID`)
+    FOREIGN KEY (`MenuID`)
+    REFERENCES `LittleLemonDB`.`Menus` (`MenuID`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION,
   CONSTRAINT `fk_BookingID`
     FOREIGN KEY (`BookingID`)
     REFERENCES `LittleLemonDB`.`Bookings` (`BookingID`)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+  CONSTRAINT `fk_OrderCustomerID`
+    FOREIGN KEY (`CustomerID`)
+    REFERENCES `LittleLemonDB`.`Customers` (`CustomerID`)
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB
@@ -131,6 +155,7 @@ CREATE TABLE IF NOT EXISTS `LittleLemonDB`.`OrderDeliveryStatus` (
     ON DELETE NO ACTION
     ON UPDATE NO ACTION)
 ENGINE = InnoDB;
+
 
 SET SQL_MODE=@OLD_SQL_MODE;
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
